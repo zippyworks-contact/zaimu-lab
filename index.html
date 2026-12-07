@@ -9,7 +9,7 @@
     html, body { height: 100%; margin: 0; padding: 0; background: var(--bg); font-family: -apple-system, sans-serif; color: #333; }
     body { display: flex; flex-direction: column; overflow-x: hidden; overflow-y: auto; -webkit-user-select: none; user-select: none; }
     
-    /* ヘッダー：タイトル0.7rem 太字 */
+    /* ヘッダーデザイン */
     .header { background: var(--primary); color: white; padding: calc(env(safe-area-inset-top) + 8px) 15px 10px; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 8px rgba(0,0,0,0.5); }
     .title-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
     .header h1 { font-size: 0.7rem; margin: 0; font-weight: bold; white-space: nowrap; }
@@ -32,15 +32,14 @@
     .star.active { color: var(--star); }
 
     .controls { display: flex; justify-content: space-between; gap: 10px; padding: 10px 15px; }
-    .btn { background: #bdc3c7; color: white; border: none; padding: 12px; border-radius: 10px; font-size: 0.8rem; font-weight: bold; flex: 1; cursor: pointer; }
+    .btn { background: #bdc3c7; color: white; border: none; padding: 12px; border-radius: 10px; font-size: 0.8rem; font-weight: bold; flex: 1; cursor: pointer; transition: background 0.3s; }
     .btn-blue { background: var(--accent); }
     .btn-dark { background: #34495e; }
+    .btn:disabled { background: #95a5a6 !important; cursor: not-allowed; }
 
-    /* YouTubeセクション：控えめなメッセージ付き */
     .yt-section { margin: 25px 15px 10px; text-align: center; }
     .yt-caption { font-size: 0.6rem; color: #888; margin-bottom: 6px; line-height: 1.3; font-weight: bold; }
     .yt-btn { background: var(--yt); color: white; padding: 15px; border-radius: 12px; text-decoration: none; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.95rem; gap: 8px; box-shadow: 0 4px 0 #b30000; }
-    .yt-btn:active { transform: translateY(2px); box-shadow: none; }
 
     .ranking-area { background: white; margin: 15px; padding: 15px; border-radius: 15px; font-size: 0.8rem; }
     table { width: 100%; border-collapse: collapse; }
@@ -49,8 +48,11 @@
 
     .screen { position: fixed; inset: 0; background: var(--bg); z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; text-align: center; overflow-y: auto; }
     input { width: 85%; padding: 14px; margin-bottom: 12px; border: 1px solid #ddd; border-radius: 10px; font-size: 1rem; outline: none; background: white; }
+    
     #modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 11000; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(2px); }
     .modal { background: white; width: 85%; max-width: 320px; border-radius: 20px; padding: 25px; text-align: center; }
+    
+    /* 読み込み中表示 */
     .loading-spinner { border: 4px solid #f3f3f3; border-top: 4px solid var(--accent); border-radius: 50%; width: 30px; height: 30px; animation: spin 1s linear infinite; margin: 20px auto; }
     @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
     .hidden { display: none !important; }
@@ -58,12 +60,14 @@
 </head>
 <body>
 
+<!-- 通信待機画面 -->
 <div id="loader-screen" class="screen">
   <h2 style="color: var(--primary)">財務２級ラボ</h2>
   <div class="loading-spinner"></div>
-  <p style="font-size:0.8rem; color:#888">通信中...</p>
+  <p id="loader-msg" style="font-size:0.8rem; color:#888">データを読み込み中...</p>
 </div>
 
+<!-- 認証画面 -->
 <div id="auth-screen" class="screen hidden">
   <h2 style="color: var(--primary); margin-bottom:20px;">財務２級ラボ</h2>
   <div id="login-form">
@@ -78,15 +82,16 @@
     <input type="text" id="reg-pw" placeholder="パスワード(半角英数)">
     <input type="text" id="reg-pw-confirm" placeholder="パスワード(確認用)">
     <input type="text" id="reg-secret" placeholder="秘密の合言葉（パスワードを忘れた場合に使います）">
-    <button class="btn btn-blue" style="width: 92%; margin-top:10px" onclick="register()">登録する</button>
-    <p style="font-size:0.8rem; color:#888; margin-top:20px" onclick="showLogin()">戻る</p>
+    <button id="reg-btn-action" class="btn btn-blue" style="width: 92%; margin-top:10px" onclick="register()">登録する</button>
+    <p style="font-size:0.85rem; color:#888; margin-top:15px; font-weight:bold" id="reg-status"></p>
+    <p style="font-size:0.8rem; color:#888; margin-top:10px" onclick="showLogin()">戻る</p>
   </div>
   <div id="reset-form" class="hidden">
     <input type="text" id="reset-nick" placeholder="ニックネーム">
-    <input type="text" id="reset-secret" placeholder="秘密の合言葉">
+    <input type="text" id="reset-secret" placeholder="登録した秘密の合言葉">
     <input type="text" id="reset-newpw" placeholder="新PW">
     <input type="text" id="reset-newpw-confirm" placeholder="確認PW">
-    <button class="btn btn-blue" style="width: 92%; margin-top:10px" onclick="resetPw()">再設定</button>
+    <button id="reset-btn-action" class="btn btn-blue" style="width: 92%; margin-top:10px" onclick="resetPw()">再設定</button>
     <p style="font-size:0.8rem; color:#888; margin-top:20px" onclick="showLogin()">戻る</p>
   </div>
 </div>
@@ -99,19 +104,15 @@
     </div>
     <div class="status-area">
       <div id="countdown"></div>
-      <div id="streak-display">継続 1日 (最高継続日数 1日)</div>
+      <div id="streak-display">継続 1日 (最高 1日)</div>
       <div class="user-badge" id="user-display" onclick="promptNick()"></div>
     </div>
   </div>
-
   <div class="main-content">
     <div class="info-box"><small style="color:var(--accent); font-weight:bold">今日のあなたへの言葉</small><div id="quote-display" style="font-weight:bold; margin-top:5px; font-size:0.85rem">...</div></div>
-    
     <div class="guide-text">▼ 問題の種類を選択できます</div>
     <div style="margin: 0 15px;"><select id="cat-select" onchange="changeCat()" style="width:100%; padding:12px; border-radius:10px; border:2px solid var(--accent); font-weight:bold; background:white; outline:none;"><option value="all">すべて表示</option><option value="review">復習対象 ⭐</option></select></div>
-    
     <div class="guide-text">★マークをタップすると復習対象に登録できます。</div>
-    
     <div class="scene">
       <div class="card" id="card">
         <div class="card-face card-front" onclick="handleTap()">
@@ -125,12 +126,8 @@
         </div>
       </div>
     </div>
-    
     <div class="controls"><button class="btn" onclick="handleBack()">← 戻る</button><button class="btn btn-dark" onclick="resetToFirst()">先頭へ</button><label style="font-size:0.8rem; font-weight:bold; display:flex; align-items:center;"><input type="checkbox" id="rand-mode" style="margin-right:5px"> ランダム</label></div>
-    
     <div class="ranking-area"><h3 style="margin:0 0 10px; font-size:0.85rem; color:var(--primary);">🏆 カードをめくったランキングTOP２０</h3><table id="rank-table"></table><button class="btn" style="margin-top:25px; width:100%; background:#eee; color:#666;" onclick="logout()">ログアウト</button></div>
-    
-    <!-- YouTubeリンクセクション -->
     <div id="yt-area" class="yt-section hidden">
       <p class="yt-caption">アプリ運営継続のため、可能な限りチャンネル登録をお願いします</p>
       <a id="yt-link" href="#" target="_blank" class="yt-btn">📺 YouTube解説を見る</a>
@@ -141,7 +138,7 @@
 <div id="modal-overlay" class="hidden"><div class="modal"><h3 id="modal-title"></h3><p id="modal-msg" style="margin-bottom:20px; font-size:0.85rem; line-height:1.5; color:#555"></p><button class="btn btn-blue" style="width:100%" onclick="closeModal()">OK</button></div></div>
 
 <script>
-  // 【重要】API_URLを最新のURLに書き換えてください
+  // 【重要】API_URLを貼り付け
   const API_URL = "https://script.google.com/macros/s/AKfycbz0XIRCaIwOifCOQeJZdGzknClUpayS38M8K0E8soGgWN__Dl2GJGj1aL-B4TQ29TQ6RQ/exec";
 
   let state = { nickname: '', count: 0, all: [], filtered: [], quotes: [], bookmarks: [], currentIndex: 0, rotation: 0, isAns: false, category: 'all' };
@@ -173,11 +170,7 @@
     state.all = data.problems; state.quotes = data.quotes;
     const select = document.getElementById('cat-select');
     data.categories.forEach(c => { const opt = document.createElement('option'); opt.value = c; opt.innerText = c; select.appendChild(opt); });
-    
-    if (data.youtubeUrl) { 
-      document.getElementById('yt-link').href = data.youtubeUrl; 
-      document.getElementById('yt-area').classList.remove('hidden'); 
-    }
+    if (data.youtubeUrl) { document.getElementById('yt-link').href = data.youtubeUrl; document.getElementById('yt-area').classList.remove('hidden'); }
     renderRank(data.ranking); updateCountdown(); showQuote();
   }
 
@@ -186,13 +179,50 @@
     state.currentIndex = Number(user.lastIndex) || 0;
     state.bookmarks = user.bookmarks ? user.bookmarks.toString().split(',').map(Number).filter(n=>n) : [];
     document.getElementById('live-count').innerText = state.count;
-    document.getElementById('streak-display').innerText = `継続 ${user.streak}日 (最高継続日数 ${user.maxStreak}日)`;
+    document.getElementById('streak-display').innerText = `継続 ${user.streak}日 (最高 ${user.maxStreak}日)`;
     document.getElementById('user-display').innerText = state.nickname;
     changeCat();
   }
 
+  async function login() {
+    const nick = document.getElementById('login-nick').value.trim(), pw = document.getElementById('login-pw').value.trim();
+    if(!nick || !pw) return openModal("入力不足", "情報を入力してください");
+    const btn = document.getElementById('login-btn-action');
+    btn.innerText = "認証中... (お待ちください)"; btn.disabled = true;
+    try {
+      const res = await fetch(`${API_URL}?action=init&nick=${encodeURIComponent(nick)}&pw=${encodeURIComponent(pw)}`);
+      const data = await res.json();
+      if (!data.user) { openModal("失敗", "ニックネームまたはPWが違います"); btn.innerText = "ログイン"; btn.disabled = false; } 
+      else { localStorage.setItem('zaimu_nick', nick); localStorage.setItem('zaimu_pw', pw); setupUserSession(data.user); transitionScreen('app-screen'); }
+    } catch(e) { btn.innerText = "ログイン"; btn.disabled = false; }
+  }
+
+  async function register() {
+    const nick = document.getElementById('reg-nick').value.trim(), pw = document.getElementById('reg-pw').value.trim(), pwC = document.getElementById('reg-pw-confirm').value.trim(), sec = document.getElementById('reg-secret').value.trim();
+    if (!nick || !pw || !sec) return openModal("入力不足", "全項目入力してください");
+    if (pw !== pwC) return openModal("不一致", "パスワードが一致しません");
+    
+    const btn = document.getElementById('reg-btn-action');
+    const status = document.getElementById('reg-status');
+    btn.innerText = "通信中... (閉じずに待機)"; btn.disabled = true;
+    status.innerText = "サーバーに登録中...約10秒ほどかかります。";
+
+    try {
+      const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'register', nickname: nick, pw: pw, secret: sec }) });
+      const json = await res.json();
+      if (json.result === 'exists') {
+        openModal("不可", "既に使われています"); btn.innerText = "登録する"; btn.disabled = false; status.innerText = "";
+      } else {
+        openModal("完了", "登録しました。ログインしてください"); showLogin(); status.innerText = "";
+      }
+    } catch(e) { 
+      openModal("エラー", "通信失敗。もう一度試してください"); btn.innerText = "登録する"; btn.disabled = false; status.innerText = "";
+    }
+  }
+
+  // --- 操作ロジック ---
   function updateCard() {
-    if (state.filtered.length === 0) { document.getElementById('text-f').innerText = "問題がありません"; return; }
+    if (state.filtered.length === 0) { document.getElementById('text-f').innerText = "対象の問題がありません"; return; }
     const p = state.filtered[state.currentIndex], isFront = Math.abs(state.rotation / 180) % 2 === 0;
     const starEl = document.getElementById('star-f');
     starEl.style.display = isFront ? 'block' : 'none';
@@ -213,34 +243,21 @@
       state.isAns = false; state.rotation += 180;
       if (document.getElementById('rand-mode').checked) state.currentIndex = Math.floor(Math.random() * state.filtered.length);
       else state.currentIndex = (state.currentIndex + 1) % state.filtered.length;
-      updateCard();
-      sync(0);
+      updateCard(); sync(0);
     }
     document.getElementById('card').style.transform = `rotateY(${state.rotation}deg)`;
   }
 
   async function sync(delta) {
-    fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'update', oldNickname: state.nickname, nickname: state.nickname, countDelta: delta, lastIndex: state.currentIndex, bookmarks: state.bookmarks.join(',') }) })
-    .then(res => res.json()).then(json => { if (json.ranking) renderRank(json.ranking); });
+    const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'update', oldNickname: state.nickname, nickname: state.nickname, countDelta: delta, lastIndex: state.currentIndex, bookmarks: state.bookmarks.join(',') }) });
+    const json = await res.json(); if (json.ranking) renderRank(json.ranking);
   }
 
-  // --- 以降、補助・認証関数 ---
-  async function login() {
-    const nick = document.getElementById('login-nick').value.trim(), pw = document.getElementById('login-pw').value.trim();
-    if(!nick || !pw) return openModal("入力不足", "情報を入力してください");
-    const btn = document.getElementById('login-btn-action'); btn.innerText = "認証中..."; btn.disabled = true;
-    try {
-      const res = await fetch(`${API_URL}?action=init&nick=${encodeURIComponent(nick)}&pw=${encodeURIComponent(pw)}`);
-      const data = await res.json();
-      if (!data.user) { openModal("失敗", "ニックネームまたはPWが違います"); btn.innerText = "ログイン"; btn.disabled = false; } 
-      else { localStorage.setItem('zaimu_nick', nick); localStorage.setItem('zaimu_pw', pw); setupUserSession(data.user); transitionScreen('app-screen'); }
-    } catch(e) { btn.innerText = "ログイン"; btn.disabled = false; }
-  }
-  function handleBack() { if (state.filtered.length === 0) return; if (state.isAns) { state.isAns = false; state.rotation -= 180; } else { state.isAns = true; state.rotation -= 180; state.currentIndex = (state.currentIndex - 1 + state.filtered.length) % state.filtered.length; } updateCard(); document.getElementById('card').style.transform = `rotateY(${state.rotation}deg)`; sync(0); }
-  function toggleStar(e) { e.stopPropagation(); const id = state.filtered[state.currentIndex].id; const i = state.bookmarks.indexOf(id); if (i > -1) state.bookmarks.splice(i, 1); else state.bookmarks.push(id); updateCard(); sync(0); }
   function changeCat() { const val = document.getElementById('cat-select').value; if (val === 'all') state.filtered = state.all; else if (val === 'review') state.filtered = state.all.filter(p => state.bookmarks.includes(p.id)); else state.filtered = state.all.filter(p => p.cat === val); state.currentIndex = 0; state.isAns = false; state.rotation = 0; document.getElementById('card').style.transform = `rotateY(0deg)`; updateCard(); }
+  function toggleStar(e) { e.stopPropagation(); const id = state.filtered[state.currentIndex].id; const i = state.bookmarks.indexOf(id); if (i > -1) state.bookmarks.splice(i, 1); else state.bookmarks.push(id); updateCard(); sync(0); }
   function renderRank(data) { document.getElementById('rank-table').innerHTML = '<tr><th>位</th><th>名前</th><th>回数</th><th>継続</th></tr>' + data.map((r, i) => `<tr ${r.name === state.nickname ? 'style="background:#fff9c4;font-weight:bold;"':''}><td>${i+1}</td><td>${r.name}</td><td>${r.count}</td><td>${r.streak}日</td></tr>`).join(''); }
-  function updateCountdown() { const diff = Math.ceil((new Date('2026/12/06') - new Date().setHours(0,0,0,0)) / 86400000); document.getElementById('countdown').innerText = diff > 0 ? `試験まで ${diff}日` : "試験当日"; }
+  // 【修正】カウントダウン目標を2027年7月11日に
+  function updateCountdown() { const diff = Math.ceil((new Date('2027/07/11') - new Date().setHours(0,0,0,0)) / 86400000); document.getElementById('countdown').innerText = diff > 0 ? `試験まで ${diff}日` : "試験当日"; }
   function showQuote() { if(state.quotes.length > 0) document.getElementById('quote-display').innerText = state.quotes[Math.floor(Math.random() * state.quotes.length)]; }
   function resetToFirst() { state.currentIndex = 0; state.isAns = false; state.rotation = 0; document.getElementById('card').style.transform = `rotateY(0deg)`; updateCard(); sync(0); }
   function logout() { localStorage.clear(); location.reload(); }
@@ -249,21 +266,14 @@
   function showReg() { document.getElementById('login-form').classList.add('hidden'); document.getElementById('reg-form').classList.remove('hidden'); }
   function showLogin() { document.getElementById('reg-form').classList.add('hidden'); document.getElementById('reset-form').classList.add('hidden'); document.getElementById('login-form').classList.remove('hidden'); }
   function showReset() { document.getElementById('login-form').classList.add('hidden'); document.getElementById('reset-form').classList.remove('hidden'); }
-  async function register() {
-    const nick = document.getElementById('reg-nick').value.trim(), pw = document.getElementById('reg-pw').value.trim(), pwC = document.getElementById('reg-pw-confirm').value.trim(), sec = document.getElementById('reg-secret').value.trim();
-    if (pw !== pwC) return openModal("不一致", "パスワードが一致しません");
-    const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'register', nickname: nick, pw: pw, secret: sec }) });
-    const json = await res.json();
-    if (json.result === 'exists') return openModal("不可", "既に使われています"); else { openModal("完了", "登録しました。ログインしてください"); showLogin(); }
-  }
   async function resetPw() {
     const nick = document.getElementById('reset-nick').value.trim(), sec = document.getElementById('reset-secret').value.trim(), npw = document.getElementById('reset-newpw').value.trim(), npwC = document.getElementById('reset-newpw-confirm').value.trim();
     if (npw !== npwC) return openModal("不一致", "PWが一致しません");
-    const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'resetPw', nickname: nick, secret: sec, newPw: npw }) });
-    const json = await res.json();
-    if (json.result === 'success') { openModal("成功", "PWを再設定しました"); showLogin(); } else { openModal("失敗", "情報が正しくありません"); }
+    try { const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'resetPw', nickname: nick, secret: sec, newPw: npw }) }); const json = await res.json();
+      if (json.result === 'success') { openModal("成功", "PWを再設定しました"); showLogin(); } else { openModal("失敗", "情報が正しくありません"); }
+    } catch(e) { }
   }
-  async function promptNick() { const n = prompt("新しいニックネーム", state.nickname); if(n && n !== state.nickname) { const old = state.nickname; state.nickname = n; document.getElementById('user-badge').innerText = n; fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'update', oldNickname: old, nickname: n, countDelta: 0, lastIndex: state.currentIndex, bookmarks: state.bookmarks.join(',') }) }); localStorage.setItem('zaimu_nick', n); } }
+  async function promptNick() { const n = prompt("新しいニックネーム", state.nickname); if(n && n !== state.nickname) { const old = state.nickname; state.nickname = n; document.getElementById('user-display').innerText = n; fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'update', oldNickname: old, nickname: n, countDelta: 0, lastIndex: state.currentIndex, bookmarks: state.bookmarks.join(',') }) }); localStorage.setItem('zaimu_nick', n); } }
 </script>
 </body>
 </html>
